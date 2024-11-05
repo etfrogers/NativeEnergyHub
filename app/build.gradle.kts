@@ -11,7 +11,7 @@ android {
     defaultConfig {
         applicationId = "com.example.energyhub"
         minSdk = 31
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
@@ -69,9 +69,9 @@ dependencies {
     implementation(project(":ksemodule"))
     implementation(project(":MyEnergiKlient"))
     implementation(project(":EcoForestKlient"))
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.1")
-    implementation("com.charleskorn.kaml:kaml:0.59.0")
-    implementation("io.github.rburgst:okhttp-digest:3.1.0")
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kaml)
+    implementation(libs.okhttp.digest)
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)
     implementation(libs.vico.core)

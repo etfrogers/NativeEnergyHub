@@ -1,23 +1,26 @@
 [versions]
-agp = "8.5.1"
-constraintlayout = "2.2.0-alpha13"
-constraintlayoutCompose = "1.1.0-alpha13"
+agp = "8.7.2"
+constraintlayout = "2.2.0"
+constraintlayoutCompose = "1.1.0"
+kaml = "0.59.0"
 kotlin = "1.9.0"
-coreKtx = "1.13.1"
+coreKtx = "1.15.0"
 junit = "4.13.2"
 junitVersion = "1.2.1"
 espressoCore = "3.6.1"
-lifecycleRuntimeKtx = "2.8.3"
-activityCompose = "1.9.0"
-composeBom = "2024.06.00"
-graphicsShapesAndroid = "1.0.0-beta01"
-navigationCompose = "2.7.7"
+kotlinxSerializationJson = "1.5.1"
+lifecycleRuntimeKtx = "2.8.7"
+activityCompose = "1.9.3"
+composeBom = "2024.10.01"
+graphicsShapesAndroid = "1.0.1"
+navigationCompose = "2.8.3"
 jetbrainsKotlinJvm = "1.9.0"
 appcompat = "1.7.0"
 material = "1.12.0"
 kotlinxDatetime = "0.6.0"
 #vico = "1.14.0"
-vico = "2.0.0-alpha.23"
+okhttpDigest = "3.1.0"
+vico = "2.0.0-beta.2"
 jupiter = "5.10.3"
 
 [libraries]
@@ -40,15 +43,18 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3" 
 androidx-graphics-shapes-android = { group = "androidx.graphics", name = "graphics-shapes-android", version.ref = "graphicsShapesAndroid" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
+okhttp-digest = { module = "io.github.rburgst:okhttp-digest", version.ref = "okhttpDigest" }
 vico-compose = { group = "com.patrykandpatrick.vico", name = "compose", version.ref = "vico" }
 vico-compose-m3 = { group = "com.patrykandpatrick.vico", name = "compose-m3", version.ref = "vico" }
 vico-core = { group = "com.patrykandpatrick.vico", name = "core", version.ref = "vico" }
-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref ="jupiter"}
-jupiter-params = { group = "org.junit.jupiter", name = "junit-jupiter-params", version.ref = "jupiter"}
-jupiter-api = {group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "jupiter"}
-jupiter-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "jupiter"}
+jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "jupiter" }
+jupiter-params = { group = "org.junit.jupiter", name = "junit-jupiter-params", version.ref = "jupiter" }
+jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "jupiter" }
+jupiter-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "jupiter" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

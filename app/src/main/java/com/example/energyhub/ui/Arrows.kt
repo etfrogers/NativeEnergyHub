@@ -1,7 +1,6 @@
 package com.example.energyhub.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +38,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 const val PI_BY_180 = PI / 180.0
+
 //
 //
 //# ------------------ KVector -------------------- #
@@ -69,7 +69,7 @@ fun Arrow(
     color: Color = Color.Blue,
     arrowAtMidpoint: Boolean = false,
     reverseArrow: Boolean = false,
-){
+) {
     val vector = KVector(angle = angle, length = length)
     val width = abs(vector.endX.value - vector.startX.value).dp
     val height = abs(vector.endY.value - vector.startY.value).dp
@@ -145,7 +145,7 @@ fun PowerArrow(
     modifier: Modifier = Modifier,
     reverseArrow: Boolean = false,
     activeColor: Color = colorResource(id = R.color.neutral),
-){
+) {
     Arrow(
         angle = angle,
         length = length,
@@ -153,8 +153,8 @@ fun PowerArrow(
         arrowAtMidpoint = true,
         reverseArrow = reverseArrow,
         headSize = calculateArrowSize(power),
-        color = if (power == 0f) colorResource(id = R.color.inactive)  else activeColor
-        )
+        color = if (power == 0f) colorResource(id = R.color.inactive) else activeColor
+    )
 }
 
 internal fun calculateArrowSize(power: Float): Dp {
@@ -175,7 +175,7 @@ fun UnitLabel(
     setPoint: UnitValue<Float>? = null,
     offset: UnitValue<Float>? = null,
     isStale: Boolean = false,
-){
+) {
     if (offset != null) {
         assert(offset.unit == value.unit)
     }
@@ -193,7 +193,7 @@ fun UnitLabel(
         offset = offset?.value,
         setPoint = setPoint?.value,
         isStale = isStale,
-        )
+    )
 }
 
 @Composable
@@ -201,32 +201,32 @@ fun PowerLabel(
     power: Float,
     modifier: Modifier = Modifier,
     unit: String = "kW",
-    conversionFactor: Float = 1/1000f,
+    conversionFactor: Float = 1 / 1000f,
     decimalPlaces: Int = 2,
     isVertical: Boolean = false,
     setPoint: Float? = null,
     offset: Float? = null,
     isStale: Boolean = false,
-){
+) {
     val labelSep = (if (isVertical) '\n' else ' ')
     val unitLabel = labelSep + unit
-    val valueString =  "%.${decimalPlaces}f".format(power*conversionFactor)
+    val valueString = "%.${decimalPlaces}f".format(power * conversionFactor)
     var setPointStr = ""
     if (setPoint != null) {
         setPointStr = if (offset != null) {
             "%.${decimalPlaces}f - %.${decimalPlaces}f".format(setPoint - offset, setPoint)
-        } else{
-            "%.${decimalPlaces}f".format(setPoint*conversionFactor)
+        } else {
+            "%.${decimalPlaces}f".format(setPoint * conversionFactor)
         }
 
         setPointStr = " ($setPointStr)"
     }
     val string = "$valueString$setPointStr$unitLabel"
-    Text (
+    Text(
         text = string,
         style = typography.labelLarge,
         textAlign = TextAlign.Center,
-        modifier = modifier.alpha(if(isStale) 0.5f else 1f),
+        modifier = modifier.alpha(if (isStale) 0.5f else 1f),
     )
 }
 
@@ -235,7 +235,7 @@ fun PercentLabel(
     value: Float,
     modifier: Modifier = Modifier,
     isStale: Boolean = false,
-    ){
+) {
     PowerLabel(
         power = value,
         unit = "%",
@@ -303,7 +303,7 @@ fun LabelledArrow(
 @Composable
 fun ArrowPreview() {
     EnergyHubTheme(darkTheme = false) {
-        ConstraintLayout (modifier = Modifier.fillMaxSize()){
+        ConstraintLayout(modifier = Modifier.fillMaxSize()) {
             // Create references for the composables to constrain
             val (arrow, arrow2, arrow3, arrow4, arrow5, arrow6, arrow7, arrow8) = createRefs()
             val (arrow10, arrow11, arrow12) = createRefs()
@@ -313,7 +313,7 @@ fun ArrowPreview() {
                 angle = 225f,
                 length = 100.dp,
                 color = Color.Green,
-                modifier = Modifier.constrainAs(arrow){
+                modifier = Modifier.constrainAs(arrow) {
                     bottom.linkTo(middle)
                     end.linkTo(center)
                 }
@@ -323,7 +323,7 @@ fun ArrowPreview() {
                 length = 100.dp,
                 color = Color.Red,
                 reverseArrow = true,
-                modifier = Modifier.constrainAs(arrow10){
+                modifier = Modifier.constrainAs(arrow10) {
                     top.linkTo(middle)
                     end.linkTo(center)
                 }
@@ -334,7 +334,7 @@ fun ArrowPreview() {
                 color = Color.Gray,
                 reverseArrow = true,
                 arrowAtMidpoint = true,
-                modifier = Modifier.constrainAs(arrow11){
+                modifier = Modifier.constrainAs(arrow11) {
                     top.linkTo(middle)
                     start.linkTo(center)
                 }
@@ -345,7 +345,7 @@ fun ArrowPreview() {
                 color = Color.Blue,
                 reverseArrow = false,
                 arrowAtMidpoint = true,
-                modifier = Modifier.constrainAs(arrow12){
+                modifier = Modifier.constrainAs(arrow12) {
                     top.linkTo(middle)
                     start.linkTo(center)
                 }
@@ -355,7 +355,7 @@ fun ArrowPreview() {
                 length = 100.dp,
                 activeColor = colorResource(id = R.color.eco),
                 power = 0f,
-                modifier = Modifier.constrainAs(arrow2){
+                modifier = Modifier.constrainAs(arrow2) {
                     top.linkTo(middle)
                     start.linkTo(parent.start, margin = 25.dp)
                 }
@@ -365,7 +365,7 @@ fun ArrowPreview() {
                 length = 100.dp,
                 activeColor = colorResource(id = R.color.eco),
                 power = 100f,
-                modifier = Modifier.constrainAs(arrow3){
+                modifier = Modifier.constrainAs(arrow3) {
                     top.linkTo(middle)
                     start.linkTo(parent.start, margin = 50.dp)
                 }
@@ -375,7 +375,7 @@ fun ArrowPreview() {
                 length = 100.dp,
                 activeColor = colorResource(id = R.color.eco),
                 power = 1000f,
-                modifier = Modifier.constrainAs(arrow4){
+                modifier = Modifier.constrainAs(arrow4) {
                     top.linkTo(middle)
                     start.linkTo(parent.start, margin = 75.dp)
                 }
@@ -385,7 +385,7 @@ fun ArrowPreview() {
                 length = 100.dp,
                 activeColor = colorResource(id = R.color.eco),
                 power = 10000f,
-                modifier = Modifier.constrainAs(arrow5){
+                modifier = Modifier.constrainAs(arrow5) {
                     top.linkTo(middle)
                     start.linkTo(parent.start, margin = 100.dp)
                 }
@@ -396,7 +396,7 @@ fun ArrowPreview() {
                 activeColor = colorResource(id = R.color.non_eco),
                 power = 300f,
                 isStale = true,
-                modifier = Modifier.constrainAs(arrow6){
+                modifier = Modifier.constrainAs(arrow6) {
                     top.linkTo(middle, margin = 110.dp)
                     start.linkTo(parent.start, margin = 25.dp)
                 }
@@ -407,7 +407,7 @@ fun ArrowPreview() {
                 activeColor = colorResource(id = R.color.non_eco),
                 power = 1000f,
                 reverseArrow = true,
-                modifier = Modifier.constrainAs(arrow7){
+                modifier = Modifier.constrainAs(arrow7) {
                     top.linkTo(middle, margin = 110.dp)
                     start.linkTo(arrow6.end, margin = 20.dp)
                 }
@@ -417,7 +417,7 @@ fun ArrowPreview() {
                 length = 100.dp,
                 activeColor = colorResource(id = R.color.non_eco),
                 power = 8000f,
-                modifier = Modifier.constrainAs(arrow8){
+                modifier = Modifier.constrainAs(arrow8) {
                     top.linkTo(middle, margin = 210.dp)
                     start.linkTo(parent.start, margin = 25.dp)
                 }
