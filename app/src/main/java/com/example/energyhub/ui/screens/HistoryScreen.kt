@@ -40,11 +40,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.energyhub.R
 import com.example.energyhub.ui.theme.EnergyHubTheme
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottomAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberEndAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStartAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberEnd
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
+import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
 import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
@@ -225,7 +227,7 @@ fun ChartLayout(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        item {TotalsChart(uiState)}
+        item {TotalsChart()}
         item {ConsumptionChart(uiState)}
         item {ConsumptionSourceChart(uiState)}
         item {GenerationDestinationChart(uiState)}
@@ -235,50 +237,12 @@ fun ChartLayout(
 
 @Composable
 internal fun TotalsChart(
-    uiState: HistoryUiState,
     modifier: Modifier = Modifier
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    modelProducer.tryRunTransaction {
-        /* Learn more:
-        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/column-layer#data. */
-        columnSeries {
-            singleSeries(
-                0,
-                uiState.totalSelfConsumptionEnergy,
-                uiState.netBatteryChargeFromSolar,
-                uiState.totalExport
-            )
-        }
-        columnSeries {
-            singleSeries(
-                1,
-                uiState.totalSelfConsumptionEnergy,
-                uiState.totalBatteryDischargeEnergy,
-                uiState.totalImport
-            )
-            /* Learn more:
-            https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
-        }
-        columnSeries {
-            singleSeries(
-                2,
-                uiState.carEnergy,
-                uiState.immersionEnergy,
-                uiState.dhwEnergy,
-                uiState.heatingEnergy,
-                uiState.legionnairesEnergy,
-                uiState.combinedHPEnergy,
-                uiState.netBatteryChargeFromGrid,
-                uiState.remainingEnergy,
-            )
-        }
-    }
-
     CartesianChartHost(
         chart =
         rememberCartesianChart(
-
             totalCartesianColumnLayer(colorIds = listOf(
                 R.color.consumption,
                 R.color.battery,
@@ -298,12 +262,12 @@ internal fun TotalsChart(
                 R.color.battery,
                 R.color.consumption)
             ),
-            startAxis = rememberStartAxis(guideline = null),
-            endAxis = rememberEndAxis(guideline = null),
-            bottomAxis = rememberBottomAxis(
-                valueFormatter = { _, _, _ -> "" }
+            startAxis = VerticalAxis.rememberStart(guideline = null),
+            endAxis = VerticalAxis.rememberEnd(guideline = null),
+            bottomAxis = HorizontalAxis.rememberBottom(
+//                valueFormatter = { _, _, _ -> "" }
             ),
-            marker = rememberMarker(),
+//            marker = rememberMarker(),
         ),
         modelProducer = modelProducer,
         modifier = modifier.fillMaxWidth(),
@@ -318,25 +282,25 @@ internal fun ConsumptionChart(
     modifier: Modifier = Modifier
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    modelProducer.tryRunTransaction {
-        /* Learn more:
-        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
-        if (uiState.fractionalHours.isNotEmpty()) {
-            lineSeries {
-                stackedSeries(
-                    uiState.fractionalHours,
-                    uiState.carChargePower,
-                    uiState.immersionPower,
-                    uiState.dhwPower,
-                    uiState.heatingPower,
-                    uiState.legionnairesPower,
-                    uiState.combinedPower,
-                    uiState.unknownHeatPumpPower,
-                    uiState.batteryGridCharging,
-                    uiState.remainingLoad,)
-            }
-        }
-    }
+//    modelProducer.runTransaction {
+//        /* Learn more:
+//        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
+//        if (uiState.fractionalHours.isNotEmpty()) {
+//            lineSeries {
+//                stackedSeries(
+//                    uiState.fractionalHours,
+//                    uiState.carChargePower,
+//                    uiState.immersionPower,
+//                    uiState.dhwPower,
+//                    uiState.heatingPower,
+//                    uiState.legionnairesPower,
+//                    uiState.combinedPower,
+//                    uiState.unknownHeatPumpPower,
+//                    uiState.batteryGridCharging,
+//                    uiState.remainingLoad,)
+//            }
+//        }
+//    }
     DailyChart(
         colors = listOf(
             R.color.car,
@@ -357,18 +321,18 @@ internal fun ConsumptionChart(
 @Composable
 internal fun BatteryChart(uiState: HistoryUiState, modifier: Modifier = Modifier) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    modelProducer.tryRunTransaction {
-        /* Learn more:
-        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
-        if (uiState.fractionalHours.isNotEmpty()) {
-            lineSeries {
-                series(
-                    uiState.fractionalHours,
-                    uiState.batteryPercentage
-                )
-            }
-        }
-    }
+//    modelProducer.runTransaction {
+//        /* Learn more:
+//        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
+//        if (uiState.fractionalHours.isNotEmpty()) {
+//            lineSeries {
+//                series(
+//                    uiState.fractionalHours,
+//                    uiState.batteryPercentage
+//                )
+//            }
+//        }
+//    }
 
     DailyChart(
         colors = listOf(R.color.battery),
@@ -386,19 +350,19 @@ internal fun ConsumptionSourceChart(
     modifier: Modifier = Modifier
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    modelProducer.tryRunTransaction {
-        /* Learn more:
-        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
-        if (uiState.fractionalHours.isNotEmpty()) {
-            lineSeries {
-                stackedSeries(
-                    uiState.fractionalHours,
-                    uiState.solarConsumption,
-                    uiState.batteryDischarging,
-                    uiState.importPower,)
-            }
-        }
-    }
+//    modelProducer.runTransaction {
+//        /* Learn more:
+//        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
+//        if (uiState.fractionalHours.isNotEmpty()) {
+//            lineSeries {
+//                stackedSeries(
+//                    uiState.fractionalHours,
+//                    uiState.solarConsumption,
+//                    uiState.batteryDischarging,
+//                    uiState.importPower,)
+//            }
+//        }
+//    }
     DailyChart(
         colors = listOf(
             R.color.solar,
@@ -416,19 +380,19 @@ internal fun GenerationDestinationChart(
     modifier: Modifier = Modifier
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    modelProducer.tryRunTransaction {
-        /* Learn more:
-        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
-        if (uiState.fractionalHours.isNotEmpty()) {
-            lineSeries {
-                stackedSeries(
-                    uiState.fractionalHours,
-                    uiState.solarConsumption,
-                    uiState.batterySolarCharging,
-                    uiState.exportPower,)
-            }
-        }
-    }
+//    modelProducer.runTransaction {
+//        /* Learn more:
+//        https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
+//        if (uiState.fractionalHours.isNotEmpty()) {
+//            lineSeries {
+//                stackedSeries(
+//                    uiState.fractionalHours,
+//                    uiState.solarConsumption,
+//                    uiState.batterySolarCharging,
+//                    uiState.exportPower,)
+//            }
+//        }
+//    }
     DailyChart(
         colors = listOf(
             R.color.solar,
@@ -449,7 +413,7 @@ fun PreviewHistory() {
         fun frac(x: Float) = x - floor(x)
         val hrs = (0..<24*4).map{ it / 4f}
         val ones = (Array(hrs.size) { 1f }).toList()
-        ChartLayout(HistoryUiState(
+        val uiState = HistoryUiState(
             timestamps = hrs.map {
                         LocalDateTime(
                             2024,
@@ -479,7 +443,9 @@ fun PreviewHistory() {
 
             timezone = TimeZone.UTC,//TimeZone.of("Europe/London"),
             date = LocalDate(2024, 3, 1),
-        ),
+        )
+        ChartLayout(
+            uiState = uiState,
             onPrev = {},
             onToday = {},
             onSelect = {},

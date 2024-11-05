@@ -24,6 +24,8 @@ import com.example.energyhub.model.mapInPlace
 import com.example.energyhub.model.plus
 import com.example.energyhub.model.minus
 import com.example.energyhub.model.toHours
+import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -51,13 +53,20 @@ class HistoryViewModel(
     private val heatPumpModel: EcoForestModel,
     private val diverterModel: MyEnergiModel,
     private val timezone: TimeZone,
-    ): ViewModel() {
+) : ViewModel() {
     private var date by mutableStateOf(Clock.System.todayIn(Config.location.timezone))
     private val _uiState = MutableStateFlow(
         HistoryUiState(
-            timezone=timezone,
+            timezone = timezone,
             date = date,
-        ))
+        )
+    )
+    private var totalProducer: CartesianChartModelProducer? = null
+    private var sourceProducer: CartesianChartModelProducer? = null
+    private var consumptionProducer: CartesianChartModelProducer? = null
+    private var destinationProducer: CartesianChartModelProducer? = null
+    private var batteryProducer: CartesianChartModelProducer? = null
+
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
     init {
@@ -66,18 +75,19 @@ class HistoryViewModel(
 
     @Suppress("PropertyName")
     @OptIn(ExperimentalMaterial3Api::class)
-    val DatesInThePast = object: SelectableDates {
+    val DatesInThePast = object : SelectableDates {
 
         override fun isSelectableYear(year: Int): Boolean {
             return year <= Clock.System.todayIn(timezone).year
         }
 
         override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-            return utcTimeMillis <= Clock.System.now().plus(1.days).toLocalDateTime(timezone).toInstant(timezone).toEpochMilliseconds()
+            return utcTimeMillis <= Clock.System.now().plus(1.days).toLocalDateTime(timezone)
+                .toInstant(timezone).toEpochMilliseconds()
         }
     }
 
-    fun convertMillisToLocalDate(millis: Long) : LocalDate {
+    fun convertMillisToLocalDate(millis: Long): LocalDate {
         return Instant
             .fromEpochMilliseconds(millis)
             .toLocalDateTime(timezone)
@@ -85,22 +95,22 @@ class HistoryViewModel(
     }
 
 
-    fun setDateTo(newDate: LocalDate?){
+    fun setDateTo(newDate: LocalDate?) {
         if (newDate == null)
             return
         date = newDate
         getHistory()
     }
 
-    fun incrementDate(){
+    fun incrementDate() {
         setDateTo(date + DatePeriod(days = 1))
     }
 
-    fun decrementDate(){
+    fun decrementDate() {
         setDateTo(date - DatePeriod(days = 1))
     }
 
-    fun goToToday(){
+    fun goToToday() {
         setDateTo(Clock.System.todayIn(timezone))
     }
 
@@ -150,8 +160,10 @@ class HistoryViewModel(
         }
         val solar = (solarResource as Resource.Success<SolarHistory>).data
         val heatPump = (heatPumpResource as? Resource.Success<HeatPumpDay>)?.data ?: HeatPumpDay()
-        val battery = (batteryResource as? Resource.Success<BatteryHistory>)?.data ?: BatteryHistory()
-        val diverter = (diverterResource as? Resource.Success<MyEnergiHistory>)?.data ?: MyEnergiHistory()
+        val battery =
+            (batteryResource as? Resource.Success<BatteryHistory>)?.data ?: BatteryHistory()
+        val diverter =
+            (diverterResource as? Resource.Success<MyEnergiHistory>)?.data ?: MyEnergiHistory()
         val generationPower = solar.generation
         val consumptionPower = solar.consumption
         val exportPower = solar.export
@@ -218,7 +230,7 @@ class HistoryViewModel(
         val batteryState = if (battery.timestamps.isEmpty()) {
             listOf()
         } else {
-             batteryStateFull.zip(refTimestamps)
+            batteryStateFull.zip(refTimestamps)
                 .mapNotNull { (value, ts) -> if (ts <= battery.timestamps.last()) value else null }
         }
 
@@ -234,8 +246,7 @@ class HistoryViewModel(
         val netBatteryChargeFromGrid = battery.totalChargeFromGrid - battery.totalDischarge
         var totalConsumption = if (battery.totalChargeFromGrid > 0f) {
             solar.totalConsumption + netBatteryChargeFromGrid
-        }
-        else {
+        } else {
             solar.totalConsumption
         }
         val batteryDischargeEnergy = battery.totalDischarge
@@ -243,36 +254,53 @@ class HistoryViewModel(
         val exportEnergy = solar.totalExport
         val batterySolarChargingEnergy = battery.totalChargeFromSolar
         val solarConsumptionEnergy = (solarProductionEnergy
-                                    - (exportEnergy + batterySolarChargingEnergy))
+                - (exportEnergy + batterySolarChargingEnergy))
 
         val remainingEnergy = (solar.totalConsumption
-                            - (heatPump.heatingEnergy
-                               + heatPump.dhwEnergy
-                               + heatPump.legionnairesEnergy
-                               + heatPump.combinedEnergy
-                               + heatPump.unknownEnergy
-                               + diverter.zappi.totalEnergy
-                               + diverter.eddi.totalEnergy
-                               )
-                            )
-
+                - (heatPump.heatingEnergy
+                + heatPump.dhwEnergy
+                + heatPump.legionnairesEnergy
+                + heatPump.combinedEnergy
+                + heatPump.unknownEnergy
+                + diverter.zappi.totalEnergy
+                + diverter.eddi.totalEnergy
+                )
+                )
+        viewModelScope.launch {
+            updateTotalsChart(
+                totalSelfConsumptionEnergy = solarConsumptionEnergy,
+                netBatteryChargeFromSolar = batterySolarChargingEnergy,
+                totalExport = solar.totalExport,
+                netBatteryChargeFromGrid = netBatteryChargeFromGrid,
+                totalBatteryDischargeEnergy = batteryDischargeEnergy,
+                totalImport = solar.totalImport,
+                carEnergy = diverter.zappi.totalEnergy,
+                immersionEnergy = diverter.eddi.totalEnergy,
+                dhwEnergy = heatPump.dhwEnergy,
+                heatingEnergy = heatPump.heatingEnergy,
+                combinedHPEnergy = heatPump.combinedEnergy,
+                legionnairesEnergy = heatPump.legionnairesEnergy,
+                unknownHPEnergy = heatPump.unknownEnergy,
+                remainingEnergy = remainingEnergy,
+            )
+        }
         _uiState.update { currentState ->
             currentState.copy(
                 timestamps = refTimestamps,
-                totalSelfConsumptionEnergy = solarConsumptionEnergy / DISPLAY_SCALE_FACTOR,
-                netBatteryChargeFromSolar = batterySolarChargingEnergy / DISPLAY_SCALE_FACTOR,
-                netBatteryChargeFromGrid = netBatteryChargeFromGrid / DISPLAY_SCALE_FACTOR,
-                totalExport = solar.totalExport / DISPLAY_SCALE_FACTOR,
+//                totalSelfConsumptionEnergy = solarConsumptionEnergy / DISPLAY_SCALE_FACTOR,
+//                netBatteryChargeFromSolar = batterySolarChargingEnergy / DISPLAY_SCALE_FACTOR,
+//                netBatteryChargeFromGrid = netBatteryChargeFromGrid / DISPLAY_SCALE_FACTOR,
+//                totalExport = solar.totalExport / DISPLAY_SCALE_FACTOR,
                 batteryPercentage = batteryState,
-                totalBatteryDischargeEnergy = batteryDischargeEnergy / DISPLAY_SCALE_FACTOR,
-                totalImport = solar.totalImport / DISPLAY_SCALE_FACTOR,
-                carEnergy = diverter.zappi.totalEnergy / DISPLAY_SCALE_FACTOR,
-                immersionEnergy = diverter.eddi.totalEnergy / DISPLAY_SCALE_FACTOR,
-                dhwEnergy = heatPump.dhwEnergy / DISPLAY_SCALE_FACTOR,
-                heatingEnergy = heatPump.heatingEnergy / DISPLAY_SCALE_FACTOR,
-                legionnairesEnergy = heatPump.legionnairesEnergy / DISPLAY_SCALE_FACTOR,
-                combinedHPEnergy = heatPump.combinedEnergy / DISPLAY_SCALE_FACTOR,
-                remainingEnergy = remainingEnergy / DISPLAY_SCALE_FACTOR,
+//                totalBatteryDischargeEnergy = batteryDischargeEnergy / DISPLAY_SCALE_FACTOR,
+//                totalImport = solar.totalImport / DISPLAY_SCALE_FACTOR,
+//                carEnergy = diverter.zappi.totalEnergy / DISPLAY_SCALE_FACTOR,
+//                immersionEnergy = diverter.eddi.totalEnergy / DISPLAY_SCALE_FACTOR,
+//                dhwEnergy = heatPump.dhwEnergy / DISPLAY_SCALE_FACTOR,
+//                heatingEnergy = heatPump.heatingEnergy / DISPLAY_SCALE_FACTOR,
+//                legionnairesEnergy = heatPump.legionnairesEnergy / DISPLAY_SCALE_FACTOR,
+//                combinedHPEnergy = heatPump.combinedEnergy / DISPLAY_SCALE_FACTOR,
+//                remainingEnergy = remainingEnergy / DISPLAY_SCALE_FACTOR,
 
 
                 carChargePower = carChargePower / DISPLAY_SCALE_FACTOR,
@@ -294,6 +322,61 @@ class HistoryViewModel(
                 timezone = timezone,
                 date = date,
             )
+        }
+
+    }
+
+    private suspend fun updateTotalsChart(
+        totalSelfConsumptionEnergy: Float,
+        netBatteryChargeFromSolar: Float,
+        totalExport: Float,
+        totalBatteryDischargeEnergy: Float,
+        totalImport: Float,
+        carEnergy: Float,
+        immersionEnergy: Float,
+        dhwEnergy: Float,
+        heatingEnergy: Float,
+        legionnairesEnergy: Float,
+        combinedHPEnergy: Float,
+        unknownHPEnergy: Float,
+        netBatteryChargeFromGrid: Float,
+        remainingEnergy: Float,
+    ) {
+        totalProducer?.runTransaction {
+            /* Learn more:
+            https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/column-layer#data. */
+            columnSeries {
+                singleSeries(
+                    0,
+                    totalSelfConsumptionEnergy / DISPLAY_SCALE_FACTOR,
+                    netBatteryChargeFromSolar / DISPLAY_SCALE_FACTOR,
+                    totalExport / DISPLAY_SCALE_FACTOR,
+                )
+            }
+            columnSeries {
+                singleSeries(
+                    1,
+                    totalSelfConsumptionEnergy / DISPLAY_SCALE_FACTOR,
+                    totalBatteryDischargeEnergy / DISPLAY_SCALE_FACTOR,
+                    totalImport / DISPLAY_SCALE_FACTOR,
+                )
+                /* Learn more:
+                https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
+            }
+            columnSeries {
+                singleSeries(
+                    2,
+                    carEnergy / DISPLAY_SCALE_FACTOR,
+                    immersionEnergy / DISPLAY_SCALE_FACTOR,
+                    dhwEnergy / DISPLAY_SCALE_FACTOR,
+                    heatingEnergy / DISPLAY_SCALE_FACTOR,
+                    legionnairesEnergy / DISPLAY_SCALE_FACTOR,
+                    combinedHPEnergy / DISPLAY_SCALE_FACTOR,
+                    unknownHPEnergy / DISPLAY_SCALE_FACTOR,
+                    netBatteryChargeFromGrid / DISPLAY_SCALE_FACTOR,
+                    remainingEnergy / DISPLAY_SCALE_FACTOR,
+                )
+            }
         }
 
     }
@@ -322,7 +405,7 @@ class HistoryViewModel(
         }
     }
 
-    fun clearErrors(){
+    fun clearErrors() {
         _uiState.update { currentState ->
             currentState.errors = listOf()
             currentState
@@ -346,25 +429,26 @@ private fun normaliseToTimestamps(
     val refHours = refTimestamps.toHours(timezone)
     val dataHours = dataTimestamps.toHours(timezone)
     val binEdges = when (mode) {
-        NormalisationMode.MIDPOINT -> refHours.drop(1).zip(refHours.dropLast(1)).map { (z, e) -> (z+e)/2 }
+        NormalisationMode.MIDPOINT -> refHours.drop(1).zip(refHours.dropLast(1))
+            .map { (z, e) -> (z + e) / 2 }
+
         NormalisationMode.PRECEDING -> refHours.drop(1)
         NormalisationMode.FOLLOWING -> refHours.dropLast(1)
     }
     // 0 and max(data) are implicit bin_edges in np.digitize
     val binIndices = digitize(dataHours, binEdges)
-    val countsPerBin = bincount(binIndices, minLength=refTimestamps.size)
-    val totalDataInBin = bincount(binIndices, weights=data, minLength=refTimestamps.size)
+    val countsPerBin = bincount(binIndices, minLength = refTimestamps.size)
+    val totalDataInBin = bincount(binIndices, weights = data, minLength = refTimestamps.size)
     val meanDataInBin = (totalDataInBin / countsPerBin).toMutableList()
-    meanDataInBin.mapInPlace { if(it.isNaN()) 0f else it }
+    meanDataInBin.mapInPlace { if (it.isNaN()) 0f else it }
     return meanDataInBin
 }
 
 fun digitize(data: List<Float>, binEdges: List<Float>): List<Int> {
-    val indices = Array(data.size) {0}
+    val indices = Array(data.size) { 0 }
     var edgeIndex = 0
-    for (i in data.indices){
-        while (edgeIndex < binEdges.size && data[i] > binEdges[edgeIndex])
-        {
+    for (i in data.indices) {
+        while (edgeIndex < binEdges.size && data[i] > binEdges[edgeIndex]) {
             edgeIndex++
         }
         indices[i] = edgeIndex
@@ -374,13 +458,17 @@ fun digitize(data: List<Float>, binEdges: List<Float>): List<Int> {
 
 private fun bincount(binIndices: List<Int>, minLength: Int? = null): List<Int> {
 
-    val counts = Array(minLength?: binIndices.max()) { 0 }
+    val counts = Array(minLength ?: binIndices.max()) { 0 }
     binIndices.forEach { counts[it] += 1 }
     return counts.toList()
 }
 
-private fun bincount(binIndices: List<Int>, weights: List<Float>,  minLength: Int? = null): List<Float> {
-    val counts = Array(minLength?: binIndices.max()) { 0f }
+private fun bincount(
+    binIndices: List<Int>,
+    weights: List<Float>,
+    minLength: Int? = null
+): List<Float> {
+    val counts = Array(minLength ?: binIndices.max()) { 0f }
     binIndices.forEachIndexed { origIndex, binIndex -> counts[binIndex] += weights[origIndex] }
     return counts.toList()
 }
@@ -425,6 +513,6 @@ data class HistoryUiState(
 
     val timezone: TimeZone,
     val date: LocalDate,
-){
+) {
     val fractionalHours: List<Float> by lazy { timestamps.toHours(timezone) }
 }

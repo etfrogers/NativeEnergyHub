@@ -213,10 +213,12 @@ fun PowerLabel(
     val valueString =  "%.${decimalPlaces}f".format(power*conversionFactor)
     var setPointStr = ""
     if (setPoint != null) {
-        setPointStr = "%.${decimalPlaces}f".format(setPoint*conversionFactor)
-        if (offset != null){
-            setPointStr = "${setPoint - offset} - $setPointStr"
+        setPointStr = if (offset != null) {
+            "%.${decimalPlaces}f - %.${decimalPlaces}f".format(setPoint - offset, setPoint)
+        } else{
+            "%.${decimalPlaces}f".format(setPoint*conversionFactor)
         }
+
         setPointStr = " ($setPointStr)"
     }
     val string = "$valueString$setPointStr$unitLabel"
