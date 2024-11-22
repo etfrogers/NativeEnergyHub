@@ -2,6 +2,7 @@ package com.example.energyhub.ui.screens
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,6 +27,7 @@ import com.example.energyhub.model.minus
 import com.example.energyhub.model.toHours
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
+import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -48,12 +50,20 @@ import kotlin.time.Duration.Companion.days
 
 const val DISPLAY_SCALE_FACTOR = 1000
 
+interface ChartMaker {
+    fun setTotalProducer(producer: CartesianChartModelProducer)
+    fun setSourceProducer(producer: CartesianChartModelProducer)
+    fun setDestinationProducer(producer: CartesianChartModelProducer)
+    fun setBatteryProducer(producer: CartesianChartModelProducer)
+    fun setConsumptionProducer(producer: CartesianChartModelProducer)
+}
+
 class HistoryViewModel(
     private val solarModel: SolarEdgeModel,
     private val heatPumpModel: EcoForestModel,
     private val diverterModel: MyEnergiModel,
     private val timezone: TimeZone,
-) : ViewModel() {
+) : ViewModel(), ChartMaker {
     private var date by mutableStateOf(Clock.System.todayIn(Config.location.timezone))
     private val _uiState = MutableStateFlow(
         HistoryUiState(
@@ -94,6 +104,30 @@ class HistoryViewModel(
             .date
     }
 
+    override fun setTotalProducer(producer: CartesianChartModelProducer) {
+        totalProducer = producer
+        updateTotalsChart()
+    }
+
+    override fun setSourceProducer(producer: CartesianChartModelProducer) {
+        sourceProducer = producer
+        updateSourceChart()
+    }
+
+    override fun setDestinationProducer(producer: CartesianChartModelProducer) {
+        destinationProducer = producer
+        updateDestinationChart()
+    }
+
+    override fun setBatteryProducer(producer: CartesianChartModelProducer) {
+        batteryProducer = producer
+        updateBatteryChart()
+    }
+
+    override fun setConsumptionProducer(producer: CartesianChartModelProducer) {
+        consumptionProducer = producer
+        updateConsumptionChart()
+    }
 
     fun setDateTo(newDate: LocalDate?) {
         if (newDate == null)
@@ -244,7 +278,7 @@ class HistoryViewModel(
 
 
         val netBatteryChargeFromGrid = battery.totalChargeFromGrid - battery.totalDischarge
-        var totalConsumption = if (battery.totalChargeFromGrid > 0f) {
+        val totalConsumption = if (battery.totalChargeFromGrid > 0f) {
             solar.totalConsumption + netBatteryChargeFromGrid
         } else {
             solar.totalConsumption
@@ -256,7 +290,7 @@ class HistoryViewModel(
         val solarConsumptionEnergy = (solarProductionEnergy
                 - (exportEnergy + batterySolarChargingEnergy))
 
-        val remainingEnergy = (solar.totalConsumption
+        val remainingEnergy = (totalConsumption
                 - (heatPump.heatingEnergy
                 + heatPump.dhwEnergy
                 + heatPump.legionnairesEnergy
@@ -266,41 +300,25 @@ class HistoryViewModel(
                 + diverter.eddi.totalEnergy
                 )
                 )
-        viewModelScope.launch {
-            updateTotalsChart(
-                totalSelfConsumptionEnergy = solarConsumptionEnergy,
-                netBatteryChargeFromSolar = batterySolarChargingEnergy,
-                totalExport = solar.totalExport,
-                netBatteryChargeFromGrid = netBatteryChargeFromGrid,
-                totalBatteryDischargeEnergy = batteryDischargeEnergy,
-                totalImport = solar.totalImport,
-                carEnergy = diverter.zappi.totalEnergy,
-                immersionEnergy = diverter.eddi.totalEnergy,
-                dhwEnergy = heatPump.dhwEnergy,
-                heatingEnergy = heatPump.heatingEnergy,
-                combinedHPEnergy = heatPump.combinedEnergy,
-                legionnairesEnergy = heatPump.legionnairesEnergy,
-                unknownHPEnergy = heatPump.unknownEnergy,
-                remainingEnergy = remainingEnergy,
-            )
-        }
+
         _uiState.update { currentState ->
             currentState.copy(
                 timestamps = refTimestamps,
-//                totalSelfConsumptionEnergy = solarConsumptionEnergy / DISPLAY_SCALE_FACTOR,
-//                netBatteryChargeFromSolar = batterySolarChargingEnergy / DISPLAY_SCALE_FACTOR,
-//                netBatteryChargeFromGrid = netBatteryChargeFromGrid / DISPLAY_SCALE_FACTOR,
-//                totalExport = solar.totalExport / DISPLAY_SCALE_FACTOR,
+                totalSelfConsumptionEnergy = solarConsumptionEnergy / DISPLAY_SCALE_FACTOR,
+                netBatteryChargeFromSolar = batterySolarChargingEnergy / DISPLAY_SCALE_FACTOR,
+                netBatteryChargeFromGrid = netBatteryChargeFromGrid / DISPLAY_SCALE_FACTOR,
+                totalExport = solar.totalExport / DISPLAY_SCALE_FACTOR,
                 batteryPercentage = batteryState,
-//                totalBatteryDischargeEnergy = batteryDischargeEnergy / DISPLAY_SCALE_FACTOR,
-//                totalImport = solar.totalImport / DISPLAY_SCALE_FACTOR,
-//                carEnergy = diverter.zappi.totalEnergy / DISPLAY_SCALE_FACTOR,
-//                immersionEnergy = diverter.eddi.totalEnergy / DISPLAY_SCALE_FACTOR,
-//                dhwEnergy = heatPump.dhwEnergy / DISPLAY_SCALE_FACTOR,
-//                heatingEnergy = heatPump.heatingEnergy / DISPLAY_SCALE_FACTOR,
-//                legionnairesEnergy = heatPump.legionnairesEnergy / DISPLAY_SCALE_FACTOR,
-//                combinedHPEnergy = heatPump.combinedEnergy / DISPLAY_SCALE_FACTOR,
-//                remainingEnergy = remainingEnergy / DISPLAY_SCALE_FACTOR,
+                totalBatteryDischargeEnergy = batteryDischargeEnergy / DISPLAY_SCALE_FACTOR,
+                totalImport = solar.totalImport / DISPLAY_SCALE_FACTOR,
+                carEnergy = diverter.zappi.totalEnergy / DISPLAY_SCALE_FACTOR,
+                immersionEnergy = diverter.eddi.totalEnergy / DISPLAY_SCALE_FACTOR,
+                dhwEnergy = heatPump.dhwEnergy / DISPLAY_SCALE_FACTOR,
+                heatingEnergy = heatPump.heatingEnergy / DISPLAY_SCALE_FACTOR,
+                legionnairesEnergy = heatPump.legionnairesEnergy / DISPLAY_SCALE_FACTOR,
+                combinedHPEnergy = heatPump.combinedEnergy / DISPLAY_SCALE_FACTOR,
+                unknownHPEnergy = heatPump.unknownEnergy / DISPLAY_SCALE_FACTOR,
+                remainingEnergy = remainingEnergy / DISPLAY_SCALE_FACTOR,
 
 
                 carChargePower = carChargePower / DISPLAY_SCALE_FACTOR,
@@ -323,62 +341,125 @@ class HistoryViewModel(
                 date = date,
             )
         }
-
+        updateTotalsChart()
+        updateBatteryChart()
+        updateConsumptionChart()
+        updateDestinationChart()
+        updateSourceChart()
     }
 
-    private suspend fun updateTotalsChart(
-        totalSelfConsumptionEnergy: Float,
-        netBatteryChargeFromSolar: Float,
-        totalExport: Float,
-        totalBatteryDischargeEnergy: Float,
-        totalImport: Float,
-        carEnergy: Float,
-        immersionEnergy: Float,
-        dhwEnergy: Float,
-        heatingEnergy: Float,
-        legionnairesEnergy: Float,
-        combinedHPEnergy: Float,
-        unknownHPEnergy: Float,
-        netBatteryChargeFromGrid: Float,
-        remainingEnergy: Float,
-    ) {
-        totalProducer?.runTransaction {
-            /* Learn more:
-            https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/column-layer#data. */
-            columnSeries {
-                singleSeries(
-                    0,
-                    totalSelfConsumptionEnergy / DISPLAY_SCALE_FACTOR,
-                    netBatteryChargeFromSolar / DISPLAY_SCALE_FACTOR,
-                    totalExport / DISPLAY_SCALE_FACTOR,
-                )
-            }
-            columnSeries {
-                singleSeries(
-                    1,
-                    totalSelfConsumptionEnergy / DISPLAY_SCALE_FACTOR,
-                    totalBatteryDischargeEnergy / DISPLAY_SCALE_FACTOR,
-                    totalImport / DISPLAY_SCALE_FACTOR,
-                )
-                /* Learn more:
-                https://patrykandpatrick.com/vico/wiki/cartesian-charts/layers/line-layer#data. */
-            }
-            columnSeries {
-                singleSeries(
-                    2,
-                    carEnergy / DISPLAY_SCALE_FACTOR,
-                    immersionEnergy / DISPLAY_SCALE_FACTOR,
-                    dhwEnergy / DISPLAY_SCALE_FACTOR,
-                    heatingEnergy / DISPLAY_SCALE_FACTOR,
-                    legionnairesEnergy / DISPLAY_SCALE_FACTOR,
-                    combinedHPEnergy / DISPLAY_SCALE_FACTOR,
-                    unknownHPEnergy / DISPLAY_SCALE_FACTOR,
-                    netBatteryChargeFromGrid / DISPLAY_SCALE_FACTOR,
-                    remainingEnergy / DISPLAY_SCALE_FACTOR,
-                )
+    private fun updateTotalsChart() {
+        val uiState = uiState.value
+        viewModelScope.launch {
+            totalProducer?.runTransaction {
+                columnSeries {
+                    singleSeries(
+                        0,
+                        uiState.totalSelfConsumptionEnergy,
+                        uiState.netBatteryChargeFromSolar,
+                        uiState.totalExport,
+                    )
+                }
+                columnSeries {
+                    singleSeries(
+                        1,
+                        uiState.totalSelfConsumptionEnergy,
+                        uiState.totalBatteryDischargeEnergy,
+                        uiState.totalImport,
+                    )
+                }
+                columnSeries {
+                    singleSeries(
+                        2,
+                        uiState.carEnergy,
+                        uiState.immersionEnergy,
+                        uiState.dhwEnergy,
+                        uiState.heatingEnergy,
+                        uiState.legionnairesEnergy,
+                        uiState.combinedHPEnergy,
+                        uiState.unknownHPEnergy,
+                        uiState.netBatteryChargeFromGrid,
+                        uiState.remainingEnergy,
+                    )
+                }
             }
         }
+    }
 
+    private fun updateConsumptionChart() {
+        val uiState = uiState.value
+        viewModelScope.launch {
+            consumptionProducer?.runTransaction {
+                if (uiState.fractionalHours.isNotEmpty()) {
+                    lineSeries {
+                        stackedSeries(
+                            uiState.fractionalHours,
+                            uiState.carChargePower,
+                            uiState.immersionPower,
+                            uiState.dhwPower,
+                            uiState.heatingPower,
+                            uiState.legionnairesPower,
+                            uiState.combinedPower,
+                            uiState.unknownHeatPumpPower,
+                            uiState.batteryGridCharging,
+                            uiState.remainingLoad,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateDestinationChart() {
+        val uiState = uiState.value
+        viewModelScope.launch {
+            destinationProducer?.runTransaction {
+                if (uiState.fractionalHours.isNotEmpty()) {
+                    lineSeries {
+                        stackedSeries(
+                            uiState.fractionalHours,
+                            uiState.solarConsumption,
+                            uiState.batterySolarCharging,
+                            uiState.exportPower,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateSourceChart() {
+        val uiState = uiState.value
+        viewModelScope.launch {
+            sourceProducer?.runTransaction {
+                if (uiState.fractionalHours.isNotEmpty()) {
+                    lineSeries {
+                        stackedSeries(
+                            uiState.fractionalHours,
+                            uiState.solarConsumption,
+                            uiState.batteryDischarging,
+                            uiState.importPower,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateBatteryChart() {
+        val fractionalHours = uiState.value.fractionalHours
+        viewModelScope.launch {
+            batteryProducer?.runTransaction {
+                if (fractionalHours.isNotEmpty()) {
+                    lineSeries {
+                        series(
+                            fractionalHours,
+                            uiState.value.batteryPercentage
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun getSolarHistory(date: LocalDate): Deferred<Resource<SolarHistory>> {
@@ -491,6 +572,7 @@ data class HistoryUiState(
     val heatingEnergy: Float = 0f,
     val legionnairesEnergy: Float = 0f,
     val combinedHPEnergy: Float = 0f,
+    val unknownHPEnergy: Float = 0f,
     val remainingEnergy: Float = 0f,
 
     val carChargePower: List<Float> = listOf(),
