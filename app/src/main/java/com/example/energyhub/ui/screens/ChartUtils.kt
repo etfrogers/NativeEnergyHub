@@ -247,7 +247,7 @@ fun totalCartesianColumnLayer(@ColorRes colorIds: List<Int>): ColumnCartesianLay
         ColumnCartesianLayer.ColumnProvider.series(
             colorIds.map { color ->
                 rememberLineComponent(
-                    color = colorResource(id = color),
+                    fill = Fill(colorResource(id = color).toArgb()),
                     thickness = 40.dp,
                     shape = Shape.Rectangle
                 )

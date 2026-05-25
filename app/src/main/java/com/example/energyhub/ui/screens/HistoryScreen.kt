@@ -289,7 +289,8 @@ internal fun totalsChart(
         ),
         modelProducer = modelProducer,
         modifier = modifier.fillMaxWidth(),
-        runInitialAnimation = false,
+        animateIn = false,
+        consumeMoveEvents = false,
         zoomState = rememberVicoZoomState(zoomEnabled = false),
     )
     return modelProducer
